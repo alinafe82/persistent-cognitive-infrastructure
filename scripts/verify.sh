@@ -84,6 +84,7 @@ excluded_parts = {
     ".playwright-cli",
     ".pytest_cache",
     ".ruff_cache",
+    ".specs",
     ".uv-cache",
     ".venv",
     "htmlcov",
