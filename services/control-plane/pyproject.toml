@@ -23,6 +23,7 @@ include = ["app*"]
 
 [project.optional-dependencies]
 dev = [
+    "schemathesis==4.35.3",
   "pytest>=8.3.0",
   "ruff>=0.6.0",
   "mypy>=1.11.0"
