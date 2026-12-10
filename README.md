@@ -246,3 +246,11 @@ If those four questions are not interesting to your problem, you do not need thi
 ## Interview Notes
 
 See [docs/interview-notes.md](docs/interview-notes.md).
+
+## Generated OpenAPI contract tests
+
+Schemathesis 4.35.3 runs in the existing pytest suite against the application in process. It generates positive and negative requests, validates response schemas and status codes, and uses deterministic generation with up to 20 fuzz examples per operation; explicit schema examples and boundary coverage add further cases. Existing business-rule tests remain in CI.
+
+Scope: the application OpenAPI operations. State is reset per case; optional model providers use the existing local/mock implementation. Generated cases do not contact paid providers or production services.
+
+Run `uv run --extra dev pytest tests/test_openapi_contract.py` from `services/control-plane`.

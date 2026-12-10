@@ -40,7 +40,13 @@ from app.domain.models import (
 from app.runtime.event_publisher import InMemoryEventPublisher
 from app.runtime.scheduler import WorkloadScheduler
 
-router = APIRouter()
+router = APIRouter(
+    responses={
+        400: {"description": "Malformed body or invalid operation"},
+        404: {"description": "Resource not found"},
+        409: {"description": "Conflicting event or state"},
+    }
+)
 
 
 class EventConflictError(ValueError):
@@ -133,9 +139,7 @@ class InMemoryControlPlaneStore:
 
     def approvals_for_workload(self, workload_id: UUID) -> list[Approval]:
         return [
-            approval
-            for approval in self.approvals.values()
-            if approval.workload_id == workload_id
+            approval for approval in self.approvals.values() if approval.workload_id == workload_id
         ]
 
     def replay_bundle(
@@ -271,9 +275,7 @@ class InMemoryControlPlaneStore:
                 }
             )
 
-        critical_events = [
-            event for event in events if self._event_severity(event) == "critical"
-        ]
+        critical_events = [event for event in events if self._event_severity(event) == "critical"]
         if critical_events:
             latest = critical_events[0]
             insights.append(
@@ -288,12 +290,8 @@ class InMemoryControlPlaneStore:
                 }
             )
 
-        low_confidence_entities = [
-            entity for entity in entities if entity.confidence.score < 0.55
-        ]
-        low_confidence_claims = [
-            claim for claim in claims if claim.confidence.score < 0.55
-        ]
+        low_confidence_entities = [entity for entity in entities if entity.confidence.score < 0.55]
+        low_confidence_claims = [claim for claim in claims if claim.confidence.score < 0.55]
         if low_confidence_entities or low_confidence_claims:
             weakest_entity = min(
                 low_confidence_entities,
@@ -314,9 +312,7 @@ class InMemoryControlPlaneStore:
                 default=0,
             )
             label = (
-                weakest_entity.canonical_name
-                if weakest_entity is not None
-                else "a projected claim"
+                weakest_entity.canonical_name if weakest_entity is not None else "a projected claim"
             )
             insights.append(
                 {
@@ -330,9 +326,7 @@ class InMemoryControlPlaneStore:
                 }
             )
 
-        claimed_entity_ids = {
-            claim.subject_entity_id for claim in claims
-        } | {
+        claimed_entity_ids = {claim.subject_entity_id for claim in claims} | {
             claim.object_entity_id for claim in claims if claim.object_entity_id is not None
         }
         isolated_entities = [
@@ -380,9 +374,7 @@ class InMemoryControlPlaneStore:
 
         if not insights:
             title = (
-                "Runtime is ready for semantic input"
-                if not events
-                else "Runtime state is coherent"
+                "Runtime is ready for semantic input" if not events else "Runtime state is coherent"
             )
             detail = (
                 "Ingest events, entities, and workloads to activate the decision queue."
@@ -828,7 +820,7 @@ async def create_workload(request: WorkloadCreate) -> WorkloadResponse:
     return store.put_workload(workload, decision)
 
 
-@router.get("/v1/workloads/{workload_id}", response_model=WorkloadResponse, tags=["workloads"])
+@router.get("/v1/workloads/{workload_id:uuid}", response_model=WorkloadResponse, tags=["workloads"])
 async def get_workload(workload_id: UUID) -> WorkloadResponse:
     response = store.workload_response(workload_id)
     if response is None:
@@ -837,7 +829,7 @@ async def get_workload(workload_id: UUID) -> WorkloadResponse:
 
 
 @router.get(
-    "/v1/workloads/{workload_id}/approvals",
+    "/v1/workloads/{workload_id:uuid}/approvals",
     response_model=ApprovalListResponse,
     tags=["governance"],
 )
@@ -848,7 +840,7 @@ async def list_workload_approvals(workload_id: UUID) -> ApprovalListResponse:
 
 
 @router.post(
-    "/v1/workloads/{workload_id}/replay",
+    "/v1/workloads/{workload_id:uuid}/replay",
     response_model=ReplayResponse,
     status_code=status.HTTP_202_ACCEPTED,
     tags=["replay"],
@@ -894,7 +886,7 @@ async def request_memory_compression(request: MemoryCompressionRequest) -> Workl
         WorkloadCreate(
             tenant_id=request.tenant_id,
             workload_class=WorkloadClass.COMPRESSION,
-            objective=f"Compress {request.compression_type} memory from supplied provenance",
+            objective="Compress memory from supplied provenance",
             input_event_ids=request.source_event_ids,
             constraints={
                 "compression_type": request.compression_type,
